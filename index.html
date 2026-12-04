@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOS Alert</title>
+<style>
+body{font-family:sans-serif;max-width:420px;margin:auto;padding:16px;text-align:center}
+#sos{width:180px;height:180px;border-radius:50%;border:0;background:#d00;color:#fff;font-size:48px}
+input,form button,#cancel,.act{display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:12px;font-size:16px}
+.act{background:#222;color:#fff;text-decoration:none;border-radius:6px}
+[hidden]{display:none!important}
+li{display:flex;gap:12px;justify-content:space-between;align-items:center;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>SOS Alert</h1>
+<button id="sos">SOS</button>
+<button id="cancel" hidden>Cancel</button>
+<p id="status"></p>
+<a id="sms" class="act" hidden>Send SMS to everyone</a>
+<a class="act" href="tel:112">Call 112</a>
+<form id="form">
+<input id="name" placeholder="Name" required>
+<input id="phone" type="tel" placeholder="Phone number" pattern="\+?[0-9 ]{3,15}" required>
+<button>Add contact</button>
+</form>
+<ul id="list"></ul>
+<script>
+const $ = id => document.getElementById(id);
+let contacts = [], timer;
+try { contacts = JSON.parse(localStorage.getItem('contacts')) || []; } catch {}
+const save = () => { try { localStorage.setItem('contacts', JSON.stringify(contacts)); } catch {} };
+function render() {
+  $('list').replaceChildren(...contacts.map((c, i) => {
+    const li = document.createElement('li');
+    const s = document.createElement('span'); s.textContent = c.name;
+    const a = document.createElement('a'); a.href = 'tel:' + c.phone; a.textContent = 'Call';
+    const b = document.createElement('button'); b.textContent = 'Delete';
+    b.onclick = () => { contacts.splice(i, 1); save(); render(); };
+    li.append(s, a, b); return li;
+  }));
+}
+$('form').onsubmit = e => {
+  e.preventDefault();
+  contacts.push({ name: $('name').value, phone: $('phone').value.replace(/ /g, '') });
+  save(); render(); e.target.reset();
+};
+function link(text) {
+  const sep = /iPhone|iPad/.test(navigator.userAgent) ? '&' : '?';
+  $('sms').href = 'sms:' + contacts.map(c => c.phone).join(',') + sep + 'body=' + encodeURIComponent(text);
+  $('sms').hidden = false;
+}
+function alertNow() {
+  $('cancel').hidden = true;
+  if (!contacts.length) { $('status').textContent = 'Add a contact first'; return; }
+  const msg = 'Emergency! I need help.';
+  link(msg);
+  $('status').textContent = 'Send the SMS, or press Call below';
+  navigator.geolocation?.getCurrentPosition(p =>
+    link(msg + ' https://maps.google.com/?q=' + p.coords.latitude + ',' + p.coords.longitude),
+    () => {}, { timeout: 10000 });
+}
+$('sos').onclick = () => {
+  clearTimeout(timer); $('sms').hidden = true; $('cancel').hidden = false;
+  $('status').textContent = 'Your alert will be ready in 5 seconds';
+  timer = setTimeout(alertNow, 5000);
+};
+$('cancel').onclick = () => { clearTimeout(timer); $('cancel').hidden = true; $('status').textContent = 'Cancelled'; };
+render();
+</script>
+</body>
+</html>
