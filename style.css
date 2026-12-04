@@ -1,0 +1,6 @@
+body{font-family:sans-serif;max-width:420px;margin:auto;padding:16px;text-align:center}
+#sos{width:180px;height:180px;border-radius:50%;border:0;background:#d00;color:#fff;font-size:48px}
+input,form button,#cancel,.act{display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:12px;font-size:16px}
+.act{background:#222;color:#fff;text-decoration:none;border-radius:6px}
+[hidden]{display:none!important}
+li{display:flex;gap:12px;justify-content:space-between;align-items:center;margin:8px 0}
